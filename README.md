@@ -1,4 +1,4 @@
-# Nitro-Kart Engine
+# LowPolyCartJS
 
 A modular 3D go-kart driving engine built with **Three.js**. This project serves as both a reference implementation for validating low-poly models generated via **Meshy.ai** and a prototype for arcade-style driving mechanics.
 
