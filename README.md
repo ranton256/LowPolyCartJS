@@ -5,6 +5,8 @@ A modular 3D go-kart driving engine built with **Three.js**. This project serves
 ![Three.js](https://img.shields.io/badge/Three.js-0.160.0-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+![LowPolyCartJS Gameplay](screenshots/screenshot-gameplay.png)
+
 ## Features
 
 - **Asset Pipeline** - Robust GLB loader with auto-scaling and normalization for AI-generated models
@@ -190,6 +192,18 @@ Requires WebGL 2.0 support.
 - [ ] Ghost car replay for time trials
 - [ ] Checkpoint system for lap validation
 - [ ] Day/night lighting cycle
+
+## How It Was Made
+
+This project went from concept to functional prototype in **under 90 minutes** using a combination of:
+
+- **Meshy.ai** for generating low-poly 3D assets
+- **Claude Code** for rapid implementation from a structured specification
+- **Three.js** for rendering and game logic
+
+The development followed six technical milestones: asset normalization, physics implementation, procedural world generation, UI/state machine, track serialization, and audio feedback.
+
+For the full technical breakdown, see **[howmade.md](howmade.md)**.
 
 ## License
 
