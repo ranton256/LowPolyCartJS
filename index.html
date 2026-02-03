@@ -126,6 +126,13 @@
         <p>R - Reset Position</p>
     </div>
 
+    <!-- Debug: Key State Display -->
+    <div id="debug-keys" style="position: absolute; bottom: 10px; left: 220px; font-family: monospace; font-size: 14px; color: #fff; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px;">
+        <div>Keys: <span id="debug-forward" style="color: #666;">W</span> <span id="debug-backward" style="color: #666;">S</span> <span id="debug-left" style="color: #666;">A</span> <span id="debug-right" style="color: #666;">D</span></div>
+        <div>Vel: <span id="debug-velocity">0.00</span> | Collisions: <span id="debug-collisions">0</span></div>
+        <div>State: <span id="debug-state">LOADING</span></div>
+    </div>
+
     <div id="countdown-overlay">READY</div>
 
     <div id="timer-ui">

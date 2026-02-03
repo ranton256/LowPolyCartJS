@@ -54,9 +54,94 @@ const kartState = {
 // INPUT HANDLING
 // ============================================================================
 
-const keys = new Set();
-window.addEventListener('keydown', (e) => keys.add(e.code));
-window.addEventListener('keyup', (e) => keys.delete(e.code));
+// Track key states directly as booleans for reliability
+const keyState = {
+    forward: false,
+    backward: false,
+    left: false,
+    right: false
+};
+
+// Debug: track last N key events
+const keyEventLog = [];
+const MAX_LOG_SIZE = 50;
+
+function logKeyEvent(type, code, state) {
+    const entry = {
+        time: performance.now().toFixed(0),
+        type,
+        code,
+        state: { ...state }
+    };
+    keyEventLog.push(entry);
+    if (keyEventLog.length > MAX_LOG_SIZE) {
+        keyEventLog.shift();
+    }
+}
+
+function updateKeyState(code, pressed) {
+    const prevState = { ...keyState };
+
+    switch (code) {
+        case 'KeyW':
+        case 'ArrowUp':
+            keyState.forward = pressed;
+            break;
+        case 'KeyS':
+        case 'ArrowDown':
+            keyState.backward = pressed;
+            break;
+        case 'KeyA':
+        case 'ArrowLeft':
+            keyState.left = pressed;
+            break;
+        case 'KeyD':
+        case 'ArrowRight':
+            keyState.right = pressed;
+            break;
+        default:
+            return; // Don't log non-game keys
+    }
+
+    logKeyEvent(pressed ? 'DOWN' : 'UP', code, keyState);
+}
+
+document.addEventListener('keydown', (e) => {
+    updateKeyState(e.code, true);
+});
+
+document.addEventListener('keyup', (e) => {
+    updateKeyState(e.code, false);
+});
+
+// Clear all keys when window loses focus
+window.addEventListener('blur', () => {
+    console.log('[INPUT] Window blur - clearing all keys');
+    keyState.forward = false;
+    keyState.backward = false;
+    keyState.left = false;
+    keyState.right = false;
+    logKeyEvent('BLUR', 'all', keyState);
+});
+
+// Debug function to dump key state - call from console: dumpKeyState()
+window.dumpKeyState = function() {
+    console.log('=== Current Key State ===');
+    console.log(JSON.stringify(keyState, null, 2));
+    console.log('=== Recent Key Events ===');
+    keyEventLog.forEach(e => {
+        console.log(`[${e.time}ms] ${e.type} ${e.code} -> F:${e.state.forward} B:${e.state.backward} L:${e.state.left} R:${e.state.right}`);
+    });
+};
+
+// Debug function to force clear keys - call from console: clearKeys()
+window.clearKeys = function() {
+    console.log('[INPUT] Manual key clear');
+    keyState.forward = false;
+    keyState.backward = false;
+    keyState.left = false;
+    keyState.right = false;
+};
 
 // ============================================================================
 // THREE.JS SETUP
@@ -70,6 +155,7 @@ scene.fog = new THREE.Fog(0x87CEEB, 50, 150);
 // Camera
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(0, 5, -10);
+camera.layers.set(0); // Main camera only sees layer 0 (not minimap markers)
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -164,7 +250,8 @@ const minimapCamera = new THREE.OrthographicCamera(
 minimapCamera.position.y = 100;
 minimapCamera.lookAt(0, 0, 0);
 minimapCamera.up.set(0, 0, -1);
-minimapCamera.layers.enableAll();
+minimapCamera.layers.enable(0); // See regular objects
+minimapCamera.layers.enable(1); // Also see minimap markers
 
 // ============================================================================
 // ASSET LOADING & WORLD GENERATION
@@ -180,25 +267,28 @@ async function init() {
     try {
         console.log('Loading kart model...');
         kartModel = await loader.loadModel(ASSETS.kart, 1.2);
-        kartModel.position.set(0, 0, 0);
-        // Rotate 180 degrees if needed (kart faces +Z)
-        kartModel.rotation.y = Math.PI;
+        // Adjust rotation so steering wheel faces forward (+Z direction)
+        // The model exports sideways, so rotate 90 degrees (PI/2)
+        kartModel.rotation.y = Math.PI / 2;
+        // Position is now handled by loader (bottom at Y=0, centered on X/Z)
         scene.add(kartModel);
 
-        // Add kart marker for minimap (red circle)
+        // Add kart marker for minimap (red circle) - only visible to minimap camera
         const markerGeo = new THREE.CircleGeometry(2, 16);
         const markerMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
         kartMarker = new THREE.Mesh(markerGeo, markerMat);
         kartMarker.rotation.x = -Math.PI / 2;
-        kartMarker.position.y = 1;
+        kartMarker.position.y = 50; // High above so it's visible on minimap
+        kartMarker.layers.set(1); // Only on layer 1 (minimap only)
         kartModel.add(kartMarker);
 
-        // Direction indicator on marker
+        // Direction indicator on marker - only visible to minimap camera
         const arrowGeo = new THREE.ConeGeometry(1, 2, 8);
         const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
         const arrow = new THREE.Mesh(arrowGeo, arrowMat);
         arrow.rotation.x = -Math.PI / 2;
-        arrow.position.set(0, 1.5, 2);
+        arrow.position.set(0, 50, 2); // High above, slightly forward
+        arrow.layers.set(1); // Only on layer 1 (minimap only)
         kartModel.add(arrow);
 
         console.log('Generating world...');
@@ -275,10 +365,10 @@ function updatePhysics(model) {
     previousPosition.copy(model.position);
 
     // Acceleration
-    if (keys.has('KeyW') || keys.has('ArrowUp')) {
+    if (keyState.forward) {
         kartState.velocity += kartState.acceleration;
     }
-    if (keys.has('KeyS') || keys.has('ArrowDown')) {
+    if (keyState.backward) {
         kartState.velocity -= kartState.acceleration;
     }
 
@@ -290,10 +380,10 @@ function updatePhysics(model) {
     if (isMoving) {
         // Reverse steering direction if driving backward
         const direction = kartState.velocity > 0 ? 1 : -1;
-        if (keys.has('KeyA') || keys.has('ArrowLeft')) {
+        if (keyState.left) {
             model.rotation.y += kartState.turnSpeed * direction;
         }
-        if (keys.has('KeyD') || keys.has('ArrowRight')) {
+        if (keyState.right) {
             model.rotation.y -= kartState.turnSpeed * direction;
         }
     }
@@ -302,8 +392,10 @@ function updatePhysics(model) {
     kartState.velocity *= kartState.friction;
 
     // Apply Velocity to Position
-    model.position.x += Math.sin(model.rotation.y) * kartState.velocity;
-    model.position.z += Math.cos(model.rotation.y) * kartState.velocity;
+    // Offset by PI/2 to account for the model's base rotation
+    const moveAngle = model.rotation.y - Math.PI / 2;
+    model.position.x += Math.sin(moveAngle) * kartState.velocity;
+    model.position.z += Math.cos(moveAngle) * kartState.velocity;
 
     // Boundary check (keep within world)
     const boundary = WORLD_CONFIG.size * 0.9;
@@ -317,15 +409,38 @@ function updatePhysics(model) {
     }
 
     // Collision detection
-    if (checkCollisions(model)) {
-        model.position.copy(previousPosition);
-        kartState.velocity *= kartState.bounceFactor;
+    const collision = checkCollisions(model);
+    if (collision) {
+        // Debug: log collision
+        collisionCount++;
+        if (collisionCount <= 5 || collisionCount % 60 === 0) {
+            console.log(`[COLLISION #${collisionCount}] Hit object. Velocity was: ${kartState.velocity.toFixed(4)}`);
+        }
+
+        // Calculate push direction: from obstacle center to kart
+        const obstacleBox = new THREE.Box3().setFromObject(collision);
+        const obstacleCenter = obstacleBox.getCenter(new THREE.Vector3());
+
+        const pushDir = new THREE.Vector3();
+        pushDir.subVectors(model.position, obstacleCenter);
+        pushDir.y = 0; // Only push horizontally
+        pushDir.normalize();
+
+        // Push kart away from obstacle
+        const pushDistance = 0.3;
+        model.position.add(pushDir.multiplyScalar(pushDistance));
+
+        // Stop velocity completely to prevent re-entry
+        kartState.velocity = 0;
 
         // Camera shake
         camera.position.x += (Math.random() - 0.5) * 0.3;
         camera.position.y += (Math.random() - 0.5) * 0.2;
     }
 }
+
+// Debug: collision counter
+let collisionCount = 0;
 
 function checkCollisions(kart) {
     const kartBox = new THREE.Box3().setFromObject(kart);
@@ -335,18 +450,20 @@ function checkCollisions(kart) {
     for (const prop of world.props) {
         const propBox = new THREE.Box3().setFromObject(prop);
         if (kartBox.intersectsBox(propBox)) {
-            return true;
+            return prop; // Return the prop we hit for debugging
         }
     }
-    return false;
+    return null;
 }
 
 // ============================================================================
 // CAMERA SYSTEM
 // ============================================================================
 
-const cameraOffset = new THREE.Vector3(0, 4, -8);
-const cameraLookOffset = new THREE.Vector3(0, 1, 4);
+// Camera offset: positioned behind and above the kart
+// Note: kart is rotated PI/2, so "behind" is +X direction in local space
+const cameraOffset = new THREE.Vector3(8, 4, 0);
+const cameraLookOffset = new THREE.Vector3(-4, 1, 0);
 
 function updateCamera(model) {
     if (!model) return;
@@ -376,7 +493,25 @@ const speedText = document.getElementById('speed-text');
 const currentTimeEl = document.getElementById('current-time');
 const bestTimeEl = document.getElementById('best-time');
 
+// Debug elements
+const debugForward = document.getElementById('debug-forward');
+const debugBackward = document.getElementById('debug-backward');
+const debugLeft = document.getElementById('debug-left');
+const debugRight = document.getElementById('debug-right');
+const debugVelocity = document.getElementById('debug-velocity');
+const debugCollisions = document.getElementById('debug-collisions');
+const debugState = document.getElementById('debug-state');
+
 function updateUI() {
+    // Debug: Update key state display
+    debugForward.style.color = keyState.forward ? '#0f0' : '#666';
+    debugBackward.style.color = keyState.backward ? '#0f0' : '#666';
+    debugLeft.style.color = keyState.left ? '#0f0' : '#666';
+    debugRight.style.color = keyState.right ? '#0f0' : '#666';
+    debugVelocity.innerText = kartState.velocity.toFixed(4);
+    debugCollisions.innerText = collisionCount;
+    debugState.innerText = currentGameState;
+
     // Speedometer
     const speedRatio = Math.min(Math.abs(kartState.velocity) / kartState.maxSpeed, 1);
     const angle = (speedRatio * 180) - 90;
@@ -434,13 +569,15 @@ physicsFolder.open();
 
 const cameraFolder = gui.addFolder('Camera');
 cameraFolder.add(cameraOffset, 'y', 2, 10).name('Height');
-cameraFolder.add(cameraOffset, 'z', -15, -3).name('Distance');
+cameraFolder.add(cameraOffset, 'x', 3, 15).name('Distance');
 
 const controls = {
     resetPosition: () => {
         if (kartModel) {
-            kartModel.position.set(0, 0, 0);
-            kartModel.rotation.set(0, Math.PI, 0);
+            // Preserve Y position (set by loader for ground alignment)
+            kartModel.position.x = 0;
+            kartModel.position.z = 0;
+            kartModel.rotation.set(0, Math.PI / 2, 0);
             kartState.velocity = 0;
         }
     },

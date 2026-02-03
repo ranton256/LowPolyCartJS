@@ -41,21 +41,21 @@ export class AssetLoader {
                     // This is vital because AI models often come in at random scales.
                     const box = new THREE.Box3().setFromObject(model);
                     const size = box.getSize(new THREE.Vector3());
-                    const center = box.getCenter(new THREE.Vector3());
 
                     // Scale the model to the target height
                     const scaleFactor = targetHeight / size.y;
                     model.scale.set(scaleFactor, scaleFactor, scaleFactor);
 
-                    // Re-calculate box after scaling to find the bottom
+                    // Re-calculate bounding box after scaling
                     const scaledBox = new THREE.Box3().setFromObject(model);
-                    const bottom = scaledBox.min.y;
+                    const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+                    const scaledMin = scaledBox.min;
 
-                    // Offset the model so the "feet" or "wheels" are at Y = 0
-                    model.position.y -= bottom;
-                    // Center on X and Z
-                    model.position.x -= center.x * scaleFactor;
-                    model.position.z -= center.z * scaleFactor;
+                    // Center on X and Z axes
+                    model.position.x = -scaledCenter.x;
+                    model.position.z = -scaledCenter.z;
+                    // Position bottom of model at Y = 0
+                    model.position.y = -scaledMin.y;
 
                     // Store the URL for serialization
                     model.userData.url = url;

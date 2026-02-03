@@ -48,14 +48,30 @@ export class WorldManager {
             if (tooClose) continue;
 
             const instance = baseModel.clone();
-            instance.position.set(x, 0, z);
+
+            // Reset all transforms - clone inherits loader's normalization offsets
+            instance.position.set(0, 0, 0);
+            instance.scale.set(1, 1, 1);
 
             // Random Rotation (Makes repeated models look unique)
             instance.rotation.y = Math.random() * Math.PI * 2;
 
-            // Slight Scale Variation (Natural look)
+            // Apply target height scaling (same as loader does)
+            const box = new THREE.Box3().setFromObject(instance);
+            const size = box.getSize(new THREE.Vector3());
+            const scaleFactor = targetHeight / size.y;
+
+            // Slight Scale Variation on top of target height (Natural look)
             const randomScale = 0.8 + Math.random() * 0.4;
-            instance.scale.multiplyScalar(randomScale);
+            const finalScale = scaleFactor * randomScale;
+            instance.scale.set(finalScale, finalScale, finalScale);
+
+            // Recalculate bounding box after scaling to position bottom at Y=0
+            const scaledBox = new THREE.Box3().setFromObject(instance);
+            const bottomY = scaledBox.min.y;
+
+            // Set position with X/Z random, Y adjusted so bottom touches ground
+            instance.position.set(x, -bottomY, z);
 
             // Store metadata for serialization
             instance.userData.url = url;
