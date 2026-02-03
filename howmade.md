@@ -1,6 +1,6 @@
 # How I Made This
 
-> **Note:** The initial specification document ("Cart Minimal Reference Engine.md") was created interactively using Google Gemini. This spec was then provided to Claude Code, which implemented the full game engine based on those requirements.
+The initial specification document ("Cart Minimal Reference Engine.md") was created interactively using Google Gemini. This spec was then provided to Claude Code, which implemented the full game engine based on those requirements.
 
 In just under **90 minutes**, **LowPolyCartJS** progressed from an initial concept to a fully functional 3D driving prototype. This project demonstrates a streamlined workflow starting at **6:30 AM** and concluding at **7:53 AM**, using Three.js for rendering, Meshy.ai for generative assets, and Claude Code for rapid implementation.
 
@@ -51,10 +51,10 @@ The initial implementation required several rounds of debugging to resolve issue
 
 ### Key Technical Solutions
 
-- **Input handling**: Switched from `Set` to boolean `keyState` object for reliable key tracking, with window blur handler to clear stuck keys
-- **Collision response**: Push away from obstacle center instead of position revert + bounce, which prevented collision loops
-- **Model normalization**: Calculate bounding box after scaling, use `min.y` to ground objects properly
-- **Debug instrumentation**: Added visual key state display, collision counter, and velocity monitor for diagnosing issues
+* **Input handling**: Switched from `Set` to boolean `keyState` object for reliable key tracking, with window blur handler to clear stuck keys
+* **Collision response**: Push away from obstacle center instead of position revert + bounce, which prevented collision loops
+* **Model normalization**: Calculate bounding box after scaling, use `min.y` to ground objects properly
+* **Debug instrumentation**: Added visual key state display, collision counter, and velocity monitor for diagnosing issues
 
 ### Project Outcomes
 
