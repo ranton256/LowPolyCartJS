@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nitro-Kart Engine</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background-color: #222; }
+        canvas { display: block; }
+
+        /* Instructions UI */
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
+            pointer-events: none;
+            text-shadow: 1px 1px 2px #000;
+        }
+        #ui h1 { font-size: 20px; margin-bottom: 8px; color: #0f0; }
+        #ui p { margin: 4px 0; opacity: 0.8; }
+
+        /* Countdown Overlay */
+        #countdown-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 120px;
+            text-shadow: 4px 4px 8px #000;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+        }
+
+        /* Timer UI */
+        #timer-ui {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 24px;
+            text-shadow: 2px 2px #000;
+            text-align: right;
+        }
+        #timer-ui .label { font-size: 12px; opacity: 0.7; }
+        #best-time { color: #ff0; }
+
+        /* Speedometer */
+        #speedometer-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 160px;
+            height: 90px;
+            overflow: hidden;
+        }
+        #speedometer-bg {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 8px solid #444;
+            border-bottom-color: transparent;
+            box-sizing: border-box;
+            position: absolute;
+            top: 0;
+        }
+        #needle {
+            width: 4px;
+            height: 70px;
+            background: linear-gradient(to top, #f00, #ff0);
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(-90deg);
+            transition: transform 0.1s ease-out;
+            border-radius: 2px;
+        }
+        #speed-text {
+            position: absolute;
+            bottom: 5px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-family: monospace;
+            font-size: 18px;
+            text-shadow: 1px 1px #000;
+        }
+        #speed-label {
+            position: absolute;
+            bottom: 25px;
+            width: 100%;
+            text-align: center;
+            color: #888;
+            font-family: monospace;
+            font-size: 10px;
+        }
+
+        /* Loading indicator */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-family: monospace;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading assets...</div>
+
+    <div id="ui">
+        <h1>Nitro-Kart</h1>
+        <p>WASD - Drive</p>
+        <p>Mouse - Look (when stopped)</p>
+        <p>P - Save Track</p>
+        <p>R - Reset Position</p>
+    </div>
+
+    <div id="countdown-overlay">READY</div>
+
+    <div id="timer-ui">
+        <div class="label">TIME</div>
+        <div id="current-time">0.00</div>
+        <div class="label" style="margin-top: 10px;">BEST</div>
+        <div id="best-time">--.--</div>
+    </div>
+
+    <div id="speedometer-container">
+        <div id="speedometer-bg"></div>
+        <div id="needle"></div>
+        <div id="speed-label">KM/H</div>
+        <div id="speed-text">0</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "dat.gui": "https://cdn.skypack.dev/dat.gui"
+            }
+        }
+    </script>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
